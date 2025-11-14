@@ -2,14 +2,16 @@ import streamlit as st
 import requests
 import pandas as pd
 
+# Clear refresh flag for safe reruns
 if st.experimental_get_query_params().get("refresh"):
-    st.experimental_set_query_params()  # clear refresh param
+    st.experimental_set_query_params()
+
 st.set_page_config(page_title="Reactive Idea Board", layout="centered")
 
 WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzU1JG6wYvmM_RISLDrjCgeYPIzZcPpWwY0yyUN2y03qs_zK2FgSUyDgFk7fJKZ8t69/exec"
 
 # Secret code for discussion mode
-DISCUSSION_CODE = st.secrets["discussion_password"]  # set in Streamlit secrets
+DISCUSSION_CODE = st.secrets["discussion_password"]
 
 st.title("Reactive Idea Management")
 
@@ -35,7 +37,7 @@ if mode == "Add Idea":
             payload = {
                 "idea_title": idea_title,
                 "idea_description": idea_description,
-                "idea_notes": idea_notes
+                "idea_notes": idea_notes,
             }
 
             try:
@@ -67,32 +69,46 @@ elif mode == "Discuss Ideas":
     st.header("Discussion Mode")
 
     # Load ideas from Google Sheet
-    sheet_url = st.secrets["google_sheet_csv_url"]  # publish sheet as CSV
-    df = pd.read_csv(sheet_url)
+    sheet_url = st.secrets["google_sheet_csv_url"]
 
-    # Maintain position using session state
-    if "pos" not in st.session_state:
-        st.session_state.pos = 0
-
-    # Ensure position doesn't go beyond list
-    if st.session_state.pos >= len(df):
-        st.warning("No more ideas to show.")
+    try:
+        df = pd.read_csv(sheet_url)
+    except Exception as e:
+        st.error("Failed to load Google Sheet CSV. Check your published URL.")
+        st.write(str(e))
         st.stop()
 
-    # Get current idea
+    # Debug info (can be removed later)
+    st.write("DEBUG → CSV Columns:", list(df.columns))
+    st.write("DEBUG → CSV Shape:", df.shape)
+
+    if len(df) == 0:
+        st.error("No ideas found in your sheet.")
+        st.stop()
+
+    # Reset position when entering discussion mode
+    if "pos" not in st.session_state or st.session_state.pos >= len(df):
+        st.session_state.pos = 0
+
+    # Current idea row
     idea = df.iloc[st.session_state.pos]
 
+    # SAFE column access (by index)
+    idea_title = idea.iloc[2] if len(idea) > 2 else ""
+    idea_description = idea.iloc[3] if len(idea) > 3 else ""
+    idea_notes = idea.iloc[4] if len(idea) > 4 else ""
+
+    # Display idea
     st.subheader(f"Idea {st.session_state.pos + 1} of {len(df)}")
-    st.write(f"### **{idea['Idea Title']}**")
-    st.write(idea["Description"])
+    st.write(f"### **{idea_title}**")
+    st.write(idea_description)
     st.write("---")
     st.write("Notes:")
-    st.write(idea["Notes"])
+    st.write(idea_notes)
 
-    # Next button
-    if st.button("Next Idea ➜"):
+    # Next button — NO rerun needed
+    if st.button("Next Idea ➜", key=f"next_{st.session_state.pos}"):
         st.session_state.pos += 1
-        st.session_state.trigger = True
-        st.write("")  # harmless, prevents cloud crash
-        st.experimental_set_query_params(refresh="true")
-
+        if st.session_state.pos >= len(df):
+            st.success("You've reached the end of the ideas! 🎉")
+        st.experimental_set_query_params(refresh=str(st.session_state.pos))
