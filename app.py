@@ -2,6 +2,8 @@ import streamlit as st
 import requests
 import pandas as pd
 
+if st.experimental_get_query_params().get("refresh"):
+    st.experimental_set_query_params()  # clear refresh param
 st.set_page_config(page_title="Reactive Idea Board", layout="centered")
 
 WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzU1JG6wYvmM_RISLDrjCgeYPIzZcPpWwY0yyUN2y03qs_zK2FgSUyDgFk7fJKZ8t69/exec"
@@ -90,5 +92,7 @@ elif mode == "Discuss Ideas":
     # Next button
     if st.button("Next Idea ➜"):
         st.session_state.pos += 1
-        st.experimental_rerun()
+        st.session_state.trigger = True
+        st.write("")  # harmless, prevents cloud crash
+        st.experimental_set_query_params(refresh="true")
 
