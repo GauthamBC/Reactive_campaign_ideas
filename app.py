@@ -3,7 +3,7 @@ import requests
 
 st.title("Idea Rating System (Test Version)")
 
-WEB_APP_URL = "https://script.google.com/macros/s/AKfycbySKkhxjqXgLzXBz_MLmZ-fvgFUJwyGFfE2Uvaut5PZBocfN8pQqhaEwpqPRmyGul6PGg/exec"
+WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwQiuPt0UmMTrgo5N0sNrBH8Inf_iS_qkplMqCcnLOVO96k72_YDaXfOrcsmCTk1x2BeA/exec"
 
 with st.form("idea_form"):
     idea_title = st.text_input("Enter the idea:")
